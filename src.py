@@ -1,6 +1,8 @@
 import numpy as np
 import random
 from pathlib import Path
+import torch
+from torch.utils.data import DataLoader, TensorDataset
 
 def normalize_feats(data,feature_names, stats):
     """
@@ -29,7 +31,7 @@ def normalize_feats(data,feature_names, stats):
 def read_train_data(path,feature_names, stats,
                      balanced = False, subset = None):
     """
-    Loads and normalizes training data.
+    Loads and normalizes data. Can be used for train, test or validation data.
 
     Parameters:
     - path: Path to the folders with training data
@@ -83,3 +85,51 @@ def read_train_data(path,feature_names, stats,
     X_train_norm = normalize_feats(X_train, feature_names, stats)
 
     return X_train_norm, y_train
+
+
+def preprocess(path, feat_names, stats,
+               subset_train = None, subset_val = ["2018", "2019"],
+                subset_test = ["2019", "2020"],balanced = False):
+    """
+    Potential structuring function running all the needed preprocessing
+
+    To be run on if_main?
+    """
+    train_path = path/ "seas_npy_update" / "train"
+    X_train, y_train = read_train_data(train_path, feat_names, stats,
+                                       balanced=balanced, subset=subset_train)
+
+    val_path = path/ "seas_npy_update" / "val"
+    X_val, y_val = read_train_data(val_path, feat_names, stats,
+                                           balanced=balanced, subset=subset_val)
+
+    test_path = path/ "seas_npy_update" / "test"
+    X_test, ground_truth = read_train_data(test_path, feat_names, stats,
+                                               balanced=False, subset=subset_test)
+
+    return X_train, y_train, X_val, y_val, X_test, ground_truth
+
+
+def create_dataloader(X,y,batch_size, num_workers):
+    """
+    Creates a dataloader for a dataset
+
+    Parameters:
+        - X: dataset
+        - y: labels
+        - batch_size (int): number of batches
+        - num_workers (int): number of workers
+    
+    Returns:
+        - DataLoader object with the configuration
+    """
+
+
+    X_tensor = torch.tensor(X, dtype=torch.float32)
+    y_tensor = torch.tensor(y, dtype=torch.float32)
+    data = TensorDataset(X_tensor,y_tensor)
+    return DataLoader(dataset = data,
+                      batch_size = batch_size,
+                     shuffle = True,
+                     num_workers = num_workers)
+
