@@ -4,6 +4,20 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 from torch.utils.data import Dataset
+import json
+
+feat_names = [
+    "lst_day", "mslp", "ndvi",
+    "pop_dens", "rel_hum", "ssrd",
+    "sst", "swvl1", "t2m_mean",
+    "tp", "vpd", "ws10",
+    "lat", "lon"
+]
+
+# load normalization statistics
+def load_stats(path):
+    with open(path / "seas_npy_update" / "stats_vars.json", "r") as f:
+        return json.load(f)
 
 
 class SeasFire(Dataset):
@@ -86,9 +100,13 @@ class SeasFire(Dataset):
         stds = np.array([
             stats[f"{feat}_std"] for feat in feature_names
         ]).reshape(1,len(feature_names),1,1)
-
-        return(data-means)/stds
-
+        # normalize each feature using its mean and standard deviation
+        data_norm = (data - means) / stds
+        
+        # replace missing values by 0 (mean of the normalized feature)
+        data_norm = np.where(np.isnan(data_norm), 0.0, data_norm)
+        
+        return data_norm
     def __len__(self):
         return len(self.X)
 
