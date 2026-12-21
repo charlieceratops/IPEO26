@@ -1,4 +1,9 @@
 numpy
 random
 pathlib
+os
+matplotlib.pyplot
 torch
+tqdm.auto
+segmentation_models_pytorch 
+json
